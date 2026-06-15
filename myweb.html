@@ -152,6 +152,7 @@
 
     <section id="live-metrics" class="max-w-7xl mx-auto px-6 py-28 border-b border-zinc-900 bg-gradient-to-b from-[#050508] to-[#09090e]">
         <div class="grid lg:grid-cols-12 gap-16 items-start">
+            
             <div class="lg:col-span-6 space-y-10">
                 <div class="space-y-4">
                     <div class="text-xs font-bold tracking-widest text-zinc-500 uppercase font-mono">03 // Live Impact Index</div>
@@ -191,11 +192,11 @@
                     <div class="space-y-5 pt-2">
                         <div class="space-y-2">
                             <div class="flex justify-between text-xs font-mono"><span class="text-zinc-400">SME Target Range</span><span class="text-white font-bold" id="slider-val-biz">14</span></div>
-                            <input type="range" min="0" max="100" value="14" id="input-slider-businesses" oninput="handleSliderChange()" class="w-full h-1 bg-zinc-800 appearance-none cursor-pointer accent-white">
+                            <input type="range" min="0" max="100" value="14" id="input-slider-businesses" class="w-full h-1 bg-zinc-800 appearance-none cursor-pointer accent-white">
                         </div>
                         <div class="space-y-2">
                             <div class="flex justify-between text-xs font-mono"><span class="text-zinc-400">Individual Target Range</span><span class="text-white font-bold" id="slider-val-ind">38</span></div>
-                            <input type="range" min="0" max="250" value="38" id="input-slider-individuals" oninput="handleSliderChange()" class="w-full h-1 bg-zinc-800 appearance-none cursor-pointer accent-white">
+                            <input type="range" min="0" max="250" value="38" id="input-slider-individuals" class="w-full h-1 bg-zinc-800 appearance-none cursor-pointer accent-white">
                         </div>
                     </div>
                 </div>
@@ -212,7 +213,7 @@
                             <input type="number" id="input-field-individuals" placeholder="e.g. 38" class="w-full bg-[#0c0c12] border border-zinc-800 px-4 py-2 text-sm text-white font-mono focus:outline-none focus:border-zinc-500 transition">
                         </div>
                     </div>
-                    <button onclick="executeFieldOverride()" class="w-full bg-zinc-800 hover:bg-zinc-700 text-white text-xs font-mono font-bold py-2.5 transition uppercase tracking-wider">
+                    <button id="apply-overrides-btn" class="w-full bg-zinc-800 hover:bg-zinc-700 text-white text-xs font-mono font-bold py-2.5 transition uppercase tracking-wider">
                         Apply Field Overrides
                     </button>
                 </div>
@@ -234,48 +235,69 @@
     </footer>
 
     <script>
-        let metricsState = {
-            businesses: 14,
-            individuals: 38
-        };
+        document.addEventListener('DOMContentLoaded', () => {
+            let metricsState = {
+                businesses: 14,
+                individuals: 38
+            };
 
-        function updateDisplayDOM() {
-            document.getElementById('display-count-businesses').innerText = metricsState.businesses;
-            document.getElementById('display-count-individuals').innerText = metricsState.individuals;
+            // Grab all elements by ID safely
+            const dispBiz = document.getElementById('display-count-businesses');
+            const dispInd = document.getElementById('display-count-individuals');
+            const sliderBiz = document.getElementById('input-slider-businesses');
+            const sliderInd = document.getElementById('input-slider-individuals');
+            const sliderValBiz = document.getElementById('slider-val-biz');
+            const sliderValInd = document.getElementById('slider-val-ind');
+            const fieldBiz = document.getElementById('input-field-businesses');
+            const fieldInd = document.getElementById('input-field-individuals');
+            const applyBtn = document.getElementById('apply-overrides-btn');
+            const liveMetricsBlock = document.getElementById('live-metrics');
 
-            document.getElementById('input-slider-businesses').value = metricsState.businesses;
-            document.getElementById('input-slider-individuals').value = metricsState.individuals;
-            document.getElementById('slider-val-biz').innerText = metricsState.businesses;
-            document.getElementById('slider-val-ind').innerText = metricsState.individuals;
+            // Synchronize the DOM to match state variables
+            function updateDisplayDOM() {
+                if(dispBiz) dispBiz.innerText = metricsState.businesses;
+                if(dispInd) dispInd.innerText = metricsState.individuals;
+                if(sliderBiz) sliderBiz.value = metricsState.businesses;
+                if(sliderInd) sliderInd.value = metricsState.individuals;
+                if(sliderValBiz) sliderValBiz.innerText = metricsState.businesses;
+                if(sliderValInd) sliderValInd.innerText = metricsState.individuals;
+                if(fieldBiz) fieldBiz.value = metricsState.businesses;
+                if(fieldInd) fieldInd.value = metricsState.individuals;
+            }
 
-            document.getElementById('input-field-businesses').value = metricsState.businesses;
-            document.getElementById('input-field-individuals').value = metricsState.individuals;
-        }
+            // Sync function for sliders
+            function handleSliderChange() {
+                metricsState.businesses = parseInt(sliderBiz.value) || 0;
+                metricsState.individuals = parseInt(sliderInd.value) || 0;
+                updateDisplayDOM();
+            }
 
-        function handleSliderChange() {
-            metricsState.businesses = parseInt(document.getElementById('input-slider-businesses').value) || 0;
-            metricsState.individuals = parseInt(document.getElementById('input-slider-individuals').value) || 0;
+            // 1. Safely bind sliders without inline HTML tags
+            if(sliderBiz) sliderBiz.addEventListener('input', handleSliderChange);
+            if(sliderInd) sliderInd.addEventListener('input', handleSliderChange);
+
+            // 2. Safely bind the Apply button without inline HTML tags
+            if(applyBtn) {
+                applyBtn.addEventListener('click', () => {
+                    const bizFieldVal = parseInt(fieldBiz.value);
+                    const indFieldVal = parseInt(fieldInd.value);
+
+                    if(!isNaN(bizFieldVal) && bizFieldVal >= 0) metricsState.businesses = bizFieldVal;
+                    if(!isNaN(indFieldVal) && indFieldVal >= 0) metricsState.individuals = indFieldVal;
+
+                    updateDisplayDOM();
+                    
+                    // Flash effect to confirm input registration
+                    if(liveMetricsBlock) {
+                        liveMetricsBlock.classList.add('opacity-80');
+                        setTimeout(() => liveMetricsBlock.classList.remove('opacity-80'), 150);
+                    }
+                });
+            }
+
+            // Fire synchronization on load
             updateDisplayDOM();
-        }
-
-        // HERE IS THE FUNCTION THAT WAS MISSING IN YOUR BROWSER
-        function executeFieldOverride() {
-            const bizFieldVal = parseInt(document.getElementById('input-field-businesses').value);
-            const indFieldVal = parseInt(document.getElementById('input-field-individuals').value);
-
-            if(!isNaN(bizFieldVal) && bizFieldVal >= 0) metricsState.businesses = bizFieldVal;
-            if(!isNaN(indFieldVal) && indFieldVal >= 0) metricsState.individuals = indFieldVal;
-
-            updateDisplayDOM();
-            
-            const trackingNode = document.getElementById('live-metrics');
-            trackingNode.classList.add('opacity-80');
-            setTimeout(() => trackingNode.classList.remove('opacity-80'), 150);
-        }
-
-        window.onload = function() {
-            updateDisplayDOM();
-        };
+        });
     </script>
 </body>
 </html>
